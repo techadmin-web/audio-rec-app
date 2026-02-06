@@ -1,0 +1,93 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Voice Recorder</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        body { font-family: system-ui, sans-serif; text-align: center; padding: 2rem; background: #f0f4f8; }
+        .controls { display: flex; justify-content: center; gap: 1rem; margin-top: 2rem; }
+        button { padding: 1rem 2rem; font-size: 1.2rem; border-radius: 8px; border: none; cursor: pointer; transition: 0.2s; }
+        #recordBtn { background: #e74c3c; color: white; }
+        #stopBtn { background: #2c3e50; color: white; }
+        #recordBtn:disabled, #stopBtn:disabled { background: #bdc3c7; cursor: not-allowed; }
+        .recording-indicator { color: #e74c3c; font-weight: bold; display: none; margin-top: 10px; }
+        #audioList { margin-top: 2rem; list-style: none; padding: 0; }
+        audio { margin: 10px 0; display: block; width: 100%; max-width: 400px; margin-left: auto; margin-right: auto; }
+    </style>
+</head>
+<body>
+    <h1>🎤 Student Recorder</h1>
+    <div class="recording-indicator" id="status">● Recording...</div>
+        
+    <div class="controls">
+        <button id="recordBtn">Start Recording</button>
+        <button id="stopBtn" disabled>Stop</button>
+    </div>
+
+
+    <div id="audioList"></div>
+
+
+    <script>
+        let mediaRecorder;
+        let audioChunks = [];
+
+
+        const recordBtn = document.getElementById('recordBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const status = document.getElementById('status');
+        const audioList = document.getElementById('audioList');
+
+
+        recordBtn.onclick = async () => {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            mediaRecorder = new MediaRecorder(stream);
+                
+            mediaRecorder.ondataavailable = (event) => audioChunks.push(event.data);
+                
+            mediaRecorder.onstop = () => {
+                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                const audioUrl = URL.createObjectURL(audioBlob);
+                const audio = document.createElement('audio');
+                audio.src = audioUrl;
+                audio.controls = true;
+                    
+                // Add a download link for the student
+                const link = document.createElement('a');
+                link.href = audioUrl;
+                link.download = `recording_${new Date().getTime()}.webm`;
+                link.innerText = "Download Recording";
+                    
+                const container = document.createElement('div');
+                container.appendChild(audio);
+                container.appendChild(link);
+                audioList.prepend(container);
+                    
+                audioChunks = []; // Reset for next recording
+            };
+
+
+            mediaRecorder.start();
+            recordBtn.disabled = true;
+            stopBtn.disabled = false;
+            status.style.display = 'block';
+        };
+
+
+        stopBtn.onclick = () => {
+            mediaRecorder.stop();
+            recordBtn.disabled = false;
+            stopBtn.disabled = true;
+            status.style.display = 'none';
+        };
+
+
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
+    </script>
+</body>
+</html>
